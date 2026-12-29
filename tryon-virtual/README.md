@@ -13,8 +13,8 @@ understand your results by asking, instead of working through the panel.
 - "Which of my products have try-on switched off, and what is stopping each one?"
 - "Switch on AI photo try-on for my sunglasses. Show me what will change first."
 - "Check the reference photos of my most tried-on product and tell me which one to replace."
-- "How did try-on do in the last 30 days compared with the 30 days before?"
-- "What stopped shoppers from trying things on this week?"
+- "How did try-on do in the last 30 days, and what stopped shoppers?"
+- "Why do few shoppers open try-on, and what should I change first?"
 
 The plugin adds five skills that walk the assistant through those jobs:
 
@@ -61,9 +61,10 @@ Settings, Connected assistants in the panel, or on the Connected assistants
 page in the Shopify app. Disconnecting stops the assistant at once.
 
 A few things depend on the store. On Shopify, products and product photos are
-added and deleted in Shopify. Switching try-on on by itself for new products is
-a Shopify setting only. Two of the analytics reports, the try-on funnel and the
-detailed event counts, are not available to every store.
+added and deleted in Shopify, and the assistant sees a product's main photo only.
+Switching try-on on by itself for new products is a Shopify setting. The
+comparison with the period before, the try-on funnel of the whole store and the
+detailed event counts are not available to every store.
 
 ## Install
 
@@ -103,28 +104,35 @@ server and five skills written in plain text.
   own browser, in the merchant panel at `https://panel.tryonvirtual.com` or in
   your Shopify admin. The assistant then holds an OAuth token, which stops
   working when you disconnect.
-- **Photos.** A photo given by address is fetched by TryOn Virtual's servers. A
-  photo from your computer goes through an upload link that you open in your
-  browser and that works for 15 minutes.
-- **What the server receives:** the name of the tool and its arguments: search
-  words, product ids, the changes the person agreed to, and image addresses.
-  Also the photos the person uploads through an upload link. It does not
-  receive the rest of the conversation.
+- **Photos.** A photo given by its https address is fetched by TryOn Virtual's
+  servers. A photo from your computer goes through an upload link that you open in
+  your browser. The link works for 15 minutes and takes up to 10 photos.
+- **What the server receives:** the name of the tool and what the assistant
+  passes to it: search words, product ids, the changes the person agreed to, and
+  image addresses. Also the photos the person uploads through an upload link. It
+  receives only what is passed in each request.
 - **What it returns:** the store's name and type, the name of the store's plan
   and its use this month; the name of the staff member who connected, the
   assistant and its permissions; products and their photos, with small
-  thumbnails; store settings; upload links; product page views and try-on
-  results, as totals.
+  thumbnails of the store's own photos; store settings; upload links; whether the
+  try-on button is on the live theme; product page views and try-on results, as
+  totals.
 - **Personal data of shoppers:** none is returned. No names, emails, photos,
   order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and in the log. An assistant that asks for the
-  person's email address at sign-in, as ChatGPT does, receives it.
-- **What it logs:** every tool call, for 180 days: the store, the staff
-  member's name and email at the time, the assistant, the tool, its arguments
-  with long values shortened, whether it changed anything, the result code and
-  how long it took.
-- **Uploaded files:** deleted after 24 hours if they are never used.
+  kept with the connection and in the log. At sign-in, an assistant that asks for
+  the person's email address, as ChatGPT does, receives it.
+- **What it logs:** each tool call, for 180 days or until the store's data is
+  deleted: the store, the staff member's name and email at the time, the
+  assistant, the tool, what was passed to it with long values shortened, whether
+  it changed anything, the result code and how long it took. Calls refused
+  because the server is switched off or because the connection sent too many
+  requests are not logged.
+- **What it keeps about a connection:** who connected which assistant, its
+  permissions and when it was last used, while the connection exists and for 180
+  days after it is disconnected, or until the store's data is deleted.
+- **Uploaded files:** deleted 24 hours after the upload link was made. A photo
+  that was used stays, as a copy, with its product.
 - The plugin itself stores nothing and sends nothing to any other service.
 
 ## Privacy

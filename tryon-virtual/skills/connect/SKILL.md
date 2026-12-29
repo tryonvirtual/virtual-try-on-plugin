@@ -35,11 +35,11 @@ which permissions it has. That catches a wrong store before anything changes.
 
 ## The three permissions
 
-| Permission | Lets the assistant | Who can give it |
-|---|---|---|
-| Read (always included) | See products, photos, settings and try-on results | Everyone on the team |
-| Change products, photos and try-on | Edit products, photos and reference photos; switch try-on on or off; set mode and category | Panel admins and editors, Shopify staff |
-| Change store settings | Edit store settings and the try-on limit for each shopper | Panel admins, Shopify staff |
+| On the page | In a tool's message | Lets the assistant | Who can give it |
+|---|---|---|---|
+| Read (always included) | `read` | See products, photos, settings and try-on results | Everyone on the team |
+| Change products, photos and try-on | `catalog` | Edit products, photos and reference photos; switch try-on on or off; set mode and category | Panel admins and editors, Shopify staff |
+| Change store settings | `settings` | Edit store settings and the try-on limit for each shopper | Panel admins, Shopify staff |
 
 Suggest the smallest set that does the job. Someone who only wants to
 understand their results needs Read alone.
@@ -51,13 +51,14 @@ with until the person connects again.
 
 ## Fixing a connection
 
-- **A permission is missing.** Name the permission the message names. The
-  person disconnects the assistant, connects it again and leaves that
-  permission ticked. Permissions are chosen only while approving.
-- **The person's role does not allow it.** Reconnecting alone will not help.
-  First a store admin changes the role. Then the person disconnects the
-  assistant, connects it again and ticks the permission. Or an admin makes the
-  change with their own assistant.
+- **A permission is missing.** Name the permission from the message, by its name
+  on the page. The person disconnects the assistant, connects it again and
+  leaves that permission ticked. Permissions are chosen only while approving.
+- **The connection was approved by someone who can no longer allow this.** The
+  person's role was reduced, and reconnecting alone will not help. First a store
+  admin changes the role. Then the person disconnects the assistant, connects it
+  again and ticks the permission. Or an admin makes the change with their own
+  assistant.
 - **The connection expired or was removed.** Sign in again from the
   assistant's own connector settings. This also happens when the Shopify app
   was uninstalled: install it first.

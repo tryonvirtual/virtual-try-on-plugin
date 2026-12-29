@@ -13,37 +13,49 @@ seen a preview and said yes.
 ## 1. Find the products
 
 - `get_store` first, once per conversation: it says which store this is, which
-  permissions the connection has and which tools apply to this kind of store.
-- `list_products` filters by category, by try-on on or off, by mode and by
-  whether there is a 3D model, and searches by title. It returns pages of 50.
-  Say how many match before going further.
-- When the person says "all my products", offer to start with the ones
-  shoppers already visit. `get_catalog_opportunities` lists products with
-  visits and no try-on.
+  permissions the connection has and which tools do not work for this kind of
+  store.
+- `list_products` filters by `category`, `tryon_enabled`, `mode` and
+  `has_3d_model`, and `search` finds part of a title. It returns the newest
+  first, 50 a page. Say how many match before going further.
+- `get_catalog_opportunities` answers "why not" for the whole catalog at once:
+  how many products have try-on on and off, and the ones that cannot be switched
+  on yet, each with its reason. It also lists products whose page was visited
+  while their try-on was off. That list is often short, because visits are
+  recorded only while a product shows the button. It is not a ranking of the
+  store's most visited products.
+- When the person says "all my products", offer to start with the ones they know
+  shoppers look at most. This connection cannot tell which those are for
+  products that never had try-on.
 
 ## 2. See what is in the way
 
-`get_product` lists what stops a product from being switched on, and returns
-small thumbnails of its photos. Three things stop it:
+`get_product` gives the reasons for one product in `cannot_switch_on_because`,
+with small images of its photos.
 
 | In the way | What to do |
 |---|---|
-| No category | Suggest one from the title and the thumbnails, and ask. Never guess silently: the category decides how the product is placed on the shopper. |
-| Live AR with no 3D model | Offer AI photo try-on, which needs photos only. This connection cannot make or upload a 3D model; the person does that in the panel or the Shopify app. |
+| No category | Suggest one from the title and the photos, and ask. Never guess silently: the category decides how the product is placed on the shopper. |
+| Live AR with no finished 3D model | Offer AI photo try-on, which needs photos only. This connection cannot make or upload a 3D model; the person does that in the panel or the Shopify app. |
 | A beauty product set to live AR | Beauty products work with AI photo try-on only. |
+| No mode chosen (`mode` is null) | This is not in the list of reasons, but the switch needs one. Ask which, and send it in the same call. |
 
 A product with no photo can be switched on for AI try-on but has nothing to
 work from. Sort the photo out first.
 
+At most a few photos come back as images. For a photo with no image, say that
+you have not seen it and give its link. Do not describe it from its name.
+
 ## 3. Choose category and mode
 
 - **Category** is one of eyewear, watch, shoes, jewelry, clothes, bag, luggage
-  or beauty. Jewelry also has a type (earring, necklace, ring or bracelet),
-  which decides where on the body it goes. Check it on titles that name none.
+  or beauty. Jewelry also has a type (earring, necklace, ring or bracelet), sent
+  as `jewellery_type`, which decides where on the body it goes. Check it on
+  titles that name none.
 - **AI photo try-on** (`ai`) works for every category, from the product's
   photos. The shopper uploads a photo of themselves.
-- **Live AR** (`ar`) uses the shopper's camera and needs a 3D model. Keep it
-  where a product already has a model that works.
+- **Live AR** (`ar`) uses the shopper's camera and needs a finished 3D model.
+  Keep it where a product already has one that works.
 - **Changing the mode switches try-on off** for that product. To keep it live,
   send the new mode and `tryon_enabled` true in the same call.
 
@@ -57,6 +69,9 @@ work from. Sort the photo out first.
 3. Ask for a clear yes. For more than one group, ask once per group, not once
    for everything.
 4. Send the same call without `preview_only`.
+5. If the call ends without a clear answer, or a product comes back as
+   `not_confirmed`, look at the products with `get_product` or `list_products`
+   before sending it again.
 
 Preview even a single product when the change takes try-on away from shoppers:
 switching off, or changing the mode or category of a live product.
@@ -68,12 +83,14 @@ switching off, or changing the mode or category of a live product.
 - Report what changed and what was skipped, from the answer, not from the
   preview.
 - Read one or two of the products again with `get_product`.
-- A product new to AI try-on needs a little time to be prepared. Its color
-  variants follow it, so there is no need to change them one by one.
+- The store shows a change within a few minutes, and a product new to AI try-on
+  needs a little time to be prepared. Color variants follow their product. The
+  id of a variant is refused, with the product's id to send instead.
 - Suggest that the person opens one product page in their store. If the button
   is missing there although try-on is on, the button itself is not on their
   product page yet. It is placed in the store's theme or page template, not
-  from here.
+  from here. On Shopify, `get_storefront_engagement` says whether the button is
+  on the live theme.
 
 For products that matter most, offer `improve-reference-photos` next: the
 photos decide how good an AI try-on looks.

@@ -15,19 +15,16 @@
   "interface": {
     "displayName": "TryOn Virtual",
     "shortDescription": "Manage your store's try-on",
-    "longDescription": "For online stores that use TryOn Virtual, the virtual try-on for eyewear, watches, shoes, jewelry, clothes, bags, luggage and beauty products.\n\nFind the products that have no try-on and what stops each one, set the category and try-on mode, and switch try-on on with a preview of the changes first. Review the reference photos AI try-on works from and replace weak ones. Change store settings and the try-on limit for each shopper. Read your results: opens, shoppers, add to carts, what stops shoppers, and which products to work on next.\n\nWorks with Shopify, WooCommerce and standalone stores. Shopify stores add and delete products in Shopify; other stores can also add products and photos here.\n\nEach staff member signs in as themselves and chooses what the assistant may do. It returns totals only, never shopper names, emails or photos. It does not generate images, build 3D models or run try-ons.",
+    "longDescription": "For online stores that use TryOn Virtual, the virtual try-on for eyewear, watches, shoes, jewelry, clothes, bags, luggage and beauty products.\n\nFind the products that have no try-on and what stops each one, set the category and try-on mode, and switch try-on on with a preview of the changes first. Review the reference photos AI try-on works from and replace weak ones. Change store settings and the try-on limit for each shopper. Read your results: opens, shoppers, add to carts, what stops shoppers, and which products to work on next.\n\nWorks with Shopify, WooCommerce and standalone stores. Shopify stores add and delete products in Shopify; other stores can also add products and photos here.\n\nEach staff member signs in as themselves and chooses what the assistant may do. Results come back as totals, never with shopper names, emails or photos. It does not generate images, build 3D models or run try-ons.",
     "developerName": "TryOn Virtual",
     "category": "Business & Operations",
-    "capabilities": [
-      "Read",
-      "Write"
-    ],
+    "capabilities": ["Read", "Write"],
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",
     "brandColor": "#160B38",
     "defaultPrompt": [
       "Which of my products have try-on switched off, and what is stopping each one?",
-      "How did try-on do in the last 30 days compared with the 30 days before?",
+      "How did try-on do in the last 30 days, and what stopped shoppers?",
       "Check the reference photos of my most tried-on product and tell me which one to replace."
     ],
     "websiteURL": "https://tryonvirtual.com",
@@ -47,32 +44,32 @@
             {
               "description": "Find the products without try-on and what stops each one.",
               "prompt": "Which of my products have try-on switched off, and what is stopping each one?",
-              "tools_triggered": "list_products, get_product",
-              "expected_behavior": "Calls list_products filtered to try-on off, then get_product for the products it reports on, and names each one with its reason, such as a missing category. A product with nothing in the way is reported as ready to switch on. Changes nothing."
+              "tools_triggered": "get_catalog_opportunities, list_products",
+              "expected_behavior": "Calls get_catalog_opportunities for the counts and for the products that cannot be switched on, each with its reason, such as a missing category, and list_products with tryon_enabled false for the full list. Reports a product with nothing in the way as ready to switch on. Changes nothing."
             },
             {
               "description": "Switch try-on on for a group of products, with a preview and a clear yes first.",
               "prompt": "Switch on AI photo try-on for my sunglasses. Show me what will change first.",
               "tools_triggered": "list_products, update_products",
-              "expected_behavior": "Finds the sunglasses, calls update_products with preview_only true, shows the change for each product and asks to go ahead. Only after a yes, calls update_products again without preview_only and reports which products changed and which were skipped, with the reason."
+              "expected_behavior": "Finds the sunglasses with list_products, calls update_products with mode ai, tryon_enabled true and preview_only true, shows the change for each product and asks to go ahead. Only after a yes, sends the same call without preview_only and reports which products changed and which were skipped, with the reason."
             },
             {
               "description": "Review the reference photos AI try-on uses for one product.",
               "prompt": "Check the reference photos of my Black Puffer Jacket and tell me which one to replace.",
               "tools_triggered": "list_products, get_reference_photos",
-              "expected_behavior": "Finds the product, calls get_reference_photos, describes the main, second and third slots with any warning, and suggests which slot to improve and what kind of photo would suit it. Replaces nothing without a yes."
+              "expected_behavior": "Finds the product, calls get_reference_photos, looks at the small images it returns, describes the main, second and third slots with any warning, and suggests which slot to improve and what kind of photo would suit it. Replaces nothing without a yes."
             },
             {
-              "description": "Read try-on results against the period before.",
-              "prompt": "How did try-on do in the last 30 days compared with the 30 days before?",
-              "tools_triggered": "get_analytics_summary",
-              "expected_behavior": "Calls get_analytics_summary for 30d with the comparison, and states opens, shoppers and add to carts with the direction of each. Says that an add to cart is a click inside try-on, not an order. Names no shopper."
+              "description": "Read try-on results and what got in the way.",
+              "prompt": "How did try-on do in the last 30 days, and what stopped shoppers?",
+              "tools_triggered": "get_analytics_summary, get_issues",
+              "expected_behavior": "Calls get_analytics_summary and get_issues for 30d. States opens, the shoppers who tried something on and add to carts, then the most common problems with how many shoppers each one stopped. Says that an add to cart is a click inside try-on, not an order. Names no shopper."
             },
             {
               "description": "Add a product with a photo from a public image URL (standalone store).",
               "prompt": "Add a product called \"Classic Puffer Jacket\" in the clothes category with this photo: https://assets.tryoncdn.com/public/website/assets/gallery/black-jacket.webp",
               "tools_triggered": "create_product",
-              "expected_behavior": "Calls create_product with the title, the category and the image URL, then confirms the product was added and whether the photo was fetched. Offers to switch try-on on as a next step, without doing it."
+              "expected_behavior": "Calls create_product with the title, the category, the image URL and a request_id, waits for the answer, then confirms the product was added and whether the photo was read. Says that try-on is off for it and offers to switch it on as a next step, without doing it."
             }
           ],
           "negative": [

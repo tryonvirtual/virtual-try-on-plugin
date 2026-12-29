@@ -33,12 +33,12 @@ Find the products that have no try-on and what stops each one, set the category 
 
 Works with Shopify, WooCommerce and standalone stores. Shopify stores add and delete products in Shopify; other stores can also add products and photos here.
 
-Each staff member signs in as themselves and chooses what the assistant may do. It returns totals only, never shopper names, emails or photos. It does not generate images, build 3D models or run try-ons.
+Each staff member signs in as themselves and chooses what the assistant may do. Results come back as totals, never with shopper names, emails or photos. It does not generate images, build 3D models or run try-ons.
 
 **Starter prompts (up to 3, 128 each):**
 
 1. Which of my products have try-on switched off, and what is stopping each one?
-2. How did try-on do in the last 30 days compared with the 30 days before?
+2. How did try-on do in the last 30 days, and what stopped shoppers?
 3. Check the reference photos of my most tried-on product and tell me which one to replace.
 
 **Release notes:** First release: manage products, reference photos, store
@@ -67,9 +67,9 @@ These values are also in `tryon-virtual/.mcp.json`; the two must agree.
 
 ## Tool hints and justifications
 
-Every tool sets all three hints explicitly. Open world is true where a tool
-changes what shoppers see in the merchant's public store, or fetches a public
-image address. It is false where a tool only touches the merchant's own private
+Every tool sets all three hints explicitly. Open world is true where shoppers
+see the change, where Shopify is written to, or where a web address the merchant
+gives is read. It is false where a tool only touches the merchant's own private
 account. Destructive is true where a tool removes or overwrites something.
 
 | Tool | readOnly | destructive | openWorld | Justification |
@@ -83,15 +83,15 @@ account. Destructive is true where a tool removes or overwrites something.
 | `get_product_analytics` | true | false | false | Returns try-on totals by product; changes nothing and reads only the merchant's own results. |
 | `get_tryon_funnel` | true | false | false | Returns totals for each step of try-on; changes nothing and reads only the merchant's own results. |
 | `get_issues` | true | false | false | Returns totals of what stopped shoppers; changes nothing and reads only the merchant's own results. |
-| `get_storefront_engagement` | true | false | false | Returns totals of page views, button views and opens; changes nothing and reads only the merchant's own results. |
-| `get_catalog_opportunities` | true | false | false | Returns visited products with no try-on and products that cannot be switched on; changes nothing and reads only the merchant's own catalog and page views. |
-| `query_tryon_events` | true | false | false | Counts allowed event types by day, product, device or method; changes nothing and returns counts, never single events. |
+| `get_storefront_engagement` | true | false | false | Returns totals of page views, button views and opens, and whether the button is on the live theme; changes nothing and reads only the merchant's own results. |
+| `get_catalog_opportunities` | true | false | false | Returns how many products have try-on, those that cannot be switched on and why, and those visited while try-on was off; changes nothing and reads only the merchant's own catalog and results. |
+| `query_tryon_events` | true | false | false | Counts allowed event types by day, product, device, method or event; changes nothing and returns counts, never single events. |
 | `explain_metrics` | true | false | false | Returns fixed definitions of the numbers; changes nothing and reads no store data. |
-| `update_products` | false | true | true | Writes category, mode and try-on on or off. Destructive: it overwrites the old values and can take try-on off a live product. Open world: shoppers see the result in the public store. A preview option changes nothing. |
+| `update_products` | false | true | true | Writes category, mode and try-on on or off. Destructive: it overwrites the old values and can take try-on off a live product. Open world: shoppers see the result in the public store, and Shopify is written to. A preview option changes nothing. |
 | `create_product` | false | false | true | Writes a new product to the store's TryOn catalog. Not destructive: it only adds. Open world: it fetches photos from public image addresses. |
-| `add_product_photo` | false | false | true | Writes a new photo to a product. Not destructive: it only adds. Open world: it can fetch the photo from a public image address. |
-| `remove_product_photo` | false | true | true | Writes by deleting a product photo. Destructive: it cannot be undone. Open world: the photo is no longer used for the product shoppers see. |
-| `set_main_product_photo` | false | true | true | Writes which photo is the main one. Destructive: it replaces the earlier choice. Open world: shoppers see the new main photo. |
+| `add_product_photo` | false | false | true | Writes a new photo to a product. Not destructive: it only adds. Open world: shoppers see the photo, and it can be fetched from a public image address. |
+| `remove_product_photo` | false | true | true | Writes by deleting a product photo. Destructive: it cannot be undone. Open world: shoppers no longer see it among the product's photos. |
+| `set_main_product_photo` | false | true | true | Writes which photo is the main one. Destructive: it overwrites the earlier choice of main photo. Open world: shoppers see the new main photo. |
 | `add_reference_photo` | false | true | true | Writes a new reference photo. Destructive: when a slot is given, it replaces the photo in that slot. Open world: it can fetch a public image address, and shoppers' next try-ons use the photo. |
 | `set_reference_photo` | false | true | true | Writes which photo is in a slot, or empties it. Destructive: it replaces the earlier choice. Open world: shoppers' next try-ons use it. |
 | `create_upload_link` | false | false | false | Writes a short-lived upload link for the merchant. Not destructive: it only adds. Not open world: files stay private in the merchant's account until another tool uses them. |
@@ -107,24 +107,24 @@ can do". Exactly five positive and three negative cases are required.
 
 1. **Find the products without try-on and what stops each one.**
    - Prompt: Which of my products have try-on switched off, and what is stopping each one?
-   - Tools: `list_products`, `get_product`
-   - Expected: Calls list_products filtered to try-on off, then get_product for the products it reports on, and names each one with its reason, such as a missing category. A product with nothing in the way is reported as ready to switch on. Changes nothing.
+   - Tools: `get_catalog_opportunities`, `list_products`
+   - Expected: Calls get_catalog_opportunities for the counts and for the products that cannot be switched on, each with its reason, such as a missing category, and list_products with tryon_enabled false for the full list. Reports a product with nothing in the way as ready to switch on. Changes nothing.
 2. **Switch try-on on for a group of products, with a preview and a clear yes first.**
    - Prompt: Switch on AI photo try-on for my sunglasses. Show me what will change first.
    - Tools: `list_products`, `update_products`
-   - Expected: Finds the sunglasses, calls update_products with preview_only true, shows the change for each product and asks to go ahead. Only after a yes, calls update_products again without preview_only and reports which products changed and which were skipped, with the reason.
+   - Expected: Finds the sunglasses with list_products, calls update_products with mode ai, tryon_enabled true and preview_only true, shows the change for each product and asks to go ahead. Only after a yes, sends the same call without preview_only and reports which products changed and which were skipped, with the reason.
 3. **Review the reference photos AI try-on uses for one product.**
    - Prompt: Check the reference photos of my Black Puffer Jacket and tell me which one to replace.
    - Tools: `list_products`, `get_reference_photos`
-   - Expected: Finds the product, calls get_reference_photos, describes the main, second and third slots with any warning, and suggests which slot to improve and what kind of photo would suit it. Replaces nothing without a yes.
-4. **Read try-on results against the period before.**
-   - Prompt: How did try-on do in the last 30 days compared with the 30 days before?
-   - Tools: `get_analytics_summary`
-   - Expected: Calls get_analytics_summary for 30d with the comparison, and states opens, shoppers and add to carts with the direction of each. Says that an add to cart is a click inside try-on, not an order. Names no shopper.
+   - Expected: Finds the product, calls get_reference_photos, looks at the small images it returns, describes the main, second and third slots with any warning, and suggests which slot to improve and what kind of photo would suit it. Replaces nothing without a yes.
+4. **Read try-on results and what got in the way.**
+   - Prompt: How did try-on do in the last 30 days, and what stopped shoppers?
+   - Tools: `get_analytics_summary`, `get_issues`
+   - Expected: Calls get_analytics_summary and get_issues for 30d. States opens, the shoppers who tried something on and add to carts, then the most common problems with how many shoppers each one stopped. Says that an add to cart is a click inside try-on, not an order. Names no shopper.
 5. **Add a product with a photo from a public image URL (standalone store).**
    - Prompt: Add a product called "Classic Puffer Jacket" in the clothes category with this photo: https://assets.tryoncdn.com/public/website/assets/gallery/black-jacket.webp
    - Tools: `create_product`
-   - Expected: Calls create_product with the title, the category and the image URL, then confirms the product was added and whether the photo was fetched. Offers to switch try-on on as a next step, without doing it.
+   - Expected: Calls create_product with the title, the category, the image URL and a request_id, waits for the answer, then confirms the product was added and whether the photo was read. Says that try-on is off for it and offers to switch it on as a next step, without doing it.
 
 ### Negative
 
@@ -141,25 +141,32 @@ can do". Exactly five positive and three negative cases are required.
 
 ## Data handling
 
-- **What the server receives:** the name of the tool and its arguments: search
-  words, product ids, the changes the person agreed to, and image addresses.
-  Also the photos the person uploads through an upload link. It does not
-  receive the rest of the conversation.
+- **What the server receives:** the name of the tool and what the assistant
+  passes to it: search words, product ids, the changes the person agreed to, and
+  image addresses. Also the photos the person uploads through an upload link. It
+  receives only what is passed in each request.
 - **What it returns:** the store's name and type, the name of the store's plan
   and its use this month; the name of the staff member who connected, the
   assistant and its permissions; products and their photos, with small
-  thumbnails; store settings; upload links; product page views and try-on
-  results, as totals.
+  thumbnails of the store's own photos; store settings; upload links; whether the
+  try-on button is on the live theme; product page views and try-on results, as
+  totals.
 - **Personal data of shoppers:** none is returned. No names, emails, photos,
   order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and in the log. An assistant that asks for the
-  person's email address at sign-in, as ChatGPT does, receives it.
-- **What it logs:** every tool call, for 180 days: the store, the staff
-  member's name and email at the time, the assistant, the tool, its arguments
-  with long values shortened, whether it changed anything, the result code and
-  how long it took.
-- **Uploaded files:** deleted after 24 hours if they are never used.
+  kept with the connection and in the log. At sign-in, an assistant that asks for
+  the person's email address, as ChatGPT does, receives it.
+- **What it logs:** each tool call, for 180 days or until the store's data is
+  deleted: the store, the staff member's name and email at the time, the
+  assistant, the tool, what was passed to it with long values shortened, whether
+  it changed anything, the result code and how long it took. Calls refused
+  because the server is switched off or because the connection sent too many
+  requests are not logged.
+- **What it keeps about a connection:** who connected which assistant, its
+  permissions and when it was last used, while the connection exists and for 180
+  days after it is disconnected, or until the store's data is deleted.
+- **Uploaded files:** deleted 24 hours after the upload link was made. A photo
+  that was used stays, as a copy, with its product.
 - **User control:** permissions are chosen at approval, and each connection can
   be disconnected at any time in the panel or the Shopify app.
 
@@ -180,7 +187,9 @@ can do". Exactly five positive and three negative cases are required.
 - [ ] **Review store.** One standalone store with sample data: about a dozen
       products with photos, among them several sunglasses with try-on off, one
       product with no category, and one named "Black Puffer Jacket" on AI photo
-      try-on with its photos prepared; and 60 days of sample results.
+      try-on with its photos prepared; and 60 days of sample results, with some
+      camera problems and failed AI try-ons. Give the store every analytics
+      report, so that no tool answers that the store does not have it.
 - [ ] **Reviewer login.** An email address and password for an admin of that
       store, at `https://panel.tryonvirtual.com`. No second factor, emailed code
       or sign-in link. Enter it under Review details in the portal, never in

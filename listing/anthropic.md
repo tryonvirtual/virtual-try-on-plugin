@@ -32,13 +32,13 @@ Set up try-on: find the products that have none and what stops each one, set the
 
 Improve how it looks: review the reference photos AI try-on works from, color by color, and replace weak ones with a photo from the product, from a web address or from your computer.
 
-Understand your results: opens, shoppers and add to carts against the period before, results by product, what stops shoppers, and the visited products that have no try-on yet. Every number can be explained.
+Understand your results: opens, shoppers and add to carts, results by product, what stops shoppers, and which products cannot be switched on yet and why. Every number can be explained.
 
 Change store settings and the try-on limit for each shopper.
 
 It works with Shopify, WooCommerce and standalone stores. Shopify stores add and delete products in Shopify; other stores can also add products and photos here.
 
-Each staff member signs in as themselves, chooses what the assistant may do, and can disconnect at any time. The connector returns totals only: no shopper names, emails, photos or order numbers. It does not generate images, build 3D models or run try-ons.
+Each staff member signs in as themselves, chooses what the assistant may do, and can disconnect at any time. Results come back as totals: no shopper names, emails, photos or order numbers. It does not generate images, build 3D models or run try-ons.
 
 **Categories (1 to 5):** choose from the portal's list, the ones that name
 e-commerce first, then analytics or marketing.
@@ -65,7 +65,7 @@ e-commerce first, then analytics or marketing.
 1. Which of my products have try-on switched off, and what is stopping each one?
 2. Switch on AI photo try-on for my sunglasses. Show me what will change first.
 3. Check the reference photos of my most tried-on product and tell me which one to replace.
-4. How did try-on do in the last 30 days compared with the 30 days before?
+4. How did try-on do in the last 30 days, and what stopped shoppers?
 
 **Before connecting, users need:** a store that uses TryOn Virtual, either
 through the Shopify app or with an account in the merchant panel, and their own
@@ -93,25 +93,32 @@ holds no client credentials. Metadata:
   through.
 - **Personal health data:** no.
 - **Sponsored content:** no.
-- **What the server receives:** the name of the tool and its arguments: search
-  words, product ids, the changes the person agreed to, and image addresses.
-  Also the photos the person uploads through an upload link. It does not
-  receive the rest of the conversation.
+- **What the server receives:** the name of the tool and what the assistant
+  passes to it: search words, product ids, the changes the person agreed to, and
+  image addresses. Also the photos the person uploads through an upload link. It
+  receives only what is passed in each request.
 - **What it returns:** the store's name and type, the name of the store's plan
   and its use this month; the name of the staff member who connected, the
   assistant and its permissions; products and their photos, with small
-  thumbnails; store settings; upload links; product page views and try-on
-  results, as totals.
+  thumbnails of the store's own photos; store settings; upload links; whether the
+  try-on button is on the live theme; product page views and try-on results, as
+  totals.
 - **Personal data of shoppers:** none is returned. No names, emails, photos,
   order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and in the log. An assistant that asks for the
-  person's email address at sign-in, as ChatGPT does, receives it.
-- **What it logs:** every tool call, for 180 days: the store, the staff
-  member's name and email at the time, the assistant, the tool, its arguments
-  with long values shortened, whether it changed anything, the result code and
-  how long it took.
-- **Uploaded files:** deleted after 24 hours if they are never used.
+  kept with the connection and in the log. At sign-in, an assistant that asks for
+  the person's email address, as ChatGPT does, receives it.
+- **What it logs:** each tool call, for 180 days or until the store's data is
+  deleted: the store, the staff member's name and email at the time, the
+  assistant, the tool, what was passed to it with long values shortened, whether
+  it changed anything, the result code and how long it took. Calls refused
+  because the server is switched off or because the connection sent too many
+  requests are not logged.
+- **What it keeps about a connection:** who connected which assistant, its
+  permissions and when it was last used, while the connection exists and for 180
+  days after it is disconnected, or until the store's data is deleted.
+- **Uploaded files:** deleted 24 hours after the upload link was made. A photo
+  that was used stays, as a copy, with its product.
 
 ## 8. Test and launch
 
@@ -131,7 +138,7 @@ Seven statements to acknowledge. What is true for each:
 | Directory guidelines | Read them on the day of submission; they change. |
 | First-party API | The server and the API behind it are ours. |
 | Financial transactions | None. No tool moves money or starts a charge. |
-| AI media generation | None. No tool creates or edits an image, video or sound, builds a 3D model or runs a try-on. The tools choose which of the merchant's own photos the store's try-on uses. The try-on that shoppers run in the store is a separate service that this connector does not call. |
+| AI media generation | None. No tool creates or edits an image, video or sound, builds a 3D model or runs a try-on. To show a photo in the chat, the server makes a smaller copy of the store's own photo. The tools choose which of the merchant's own photos the store's try-on uses. The try-on that shoppers run in the store is a separate service that this connector does not call. |
 | Prompt injection | Tool descriptions say only what each tool does. Product titles and other store text are returned as data. |
 | Conversation data | Not collected. The server receives a tool call, not the conversation, and logs what step 7 lists under "What it logs". |
 | Public documentation | `https://docs.tryonvirtual.com/ai-assistants/` |
@@ -167,7 +174,8 @@ Read from `tryon-virtual/.claude-plugin/plugin.json` and
   person's name and email, as Part 1, step 7 says.
 - **Sends data to services other than its declared connectors:** no.
 - **How long it keeps data:** the plugin keeps none. The server's log of
-  tool calls is kept for 180 days; Part 1, step 7 lists its fields.
+  tool calls and its connection records are kept for 180 days, as Part 1, step 7
+  says.
 - **Intended for people under 18:** no.
 
 ## Compliance
@@ -191,7 +199,8 @@ both manifests and merge to `main`.
       privacy policy's section on assistants are live.
 - [ ] **Run every tool.** Add the server as a custom connector in Claude, run
       all 23 tools against the review stores and fill in the table in step 8.
-      The product and photo tools need a standalone or WooCommerce store.
+      The product and product photo tools need a standalone or WooCommerce store.
+      Use a store with every analytics report.
 - [ ] **Reviewer login.** An email address and password for a review store with
       sample data, with no second factor, emailed code or sign-in link. Do not
       put it in the portal or this repository: a reviewer asks for it by email.
