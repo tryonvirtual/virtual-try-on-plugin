@@ -1,0 +1,17 @@
+{
+  "name": "tryon-virtual",
+  "owner": {
+    "name": "TryOn Virtual",
+    "email": "hello@tryonvirtual.com"
+  },
+  "metadata": {
+    "description": "The TryOn Virtual plugin: manage your store's virtual try-on from your AI assistant."
+  },
+  "plugins": [
+    {
+      "name": "tryon-virtual",
+      "source": "./tryon-virtual",
+      "description": "Manage your store's virtual try-on from your AI assistant: switch products on, choose their reference photos, change settings and read your try-on results. For stores that use TryOn Virtual."
+    }
+  ]
+}

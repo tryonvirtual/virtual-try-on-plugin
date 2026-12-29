@@ -1,0 +1,28 @@
+{
+  "name": "tryon-virtual",
+  "version": "0.1.0",
+  "description": "Manage your store's virtual try-on from your AI assistant: switch products on, choose their reference photos, change settings and read your try-on results. For stores that use TryOn Virtual.",
+  "author": {
+    "name": "TryOn Virtual",
+    "email": "hello@tryonvirtual.com",
+    "url": "https://tryonvirtual.com"
+  },
+  "displayName": "TryOn Virtual",
+  "homepage": "https://tryonvirtual.com/ai-assistants",
+  "repository": "https://github.com/tryonvirtual/virtual-try-on-plugin",
+  "license": "MIT",
+  "keywords": [
+    "tryon-virtual",
+    "virtual-try-on",
+    "ecommerce",
+    "shopify",
+    "woocommerce",
+    "analytics",
+    "mcp"
+  ],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://docs.tryonvirtual.com/ai-assistants/",
+  "supportUrl": "https://tryonvirtual.com/contact",
+  "privacyPolicyUrl": "https://tryonvirtual.com/privacy-policy",
+  "termsOfServiceUrl": "https://tryonvirtual.com/terms-of-service"
+}
