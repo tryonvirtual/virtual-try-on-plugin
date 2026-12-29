@@ -9,6 +9,7 @@ any. No dependencies beyond the standard library, so CI and a laptop run the sam
 `claude plugin validate --strict --profile directory` covers what this does not: manifest schema and paths.
 """
 import json
+import os
 import re
 import struct
 import sys
@@ -29,8 +30,14 @@ TOOL_LIKE = re.compile(r'`((?:get|list|query|explain|update|create|add|remove|se
 # Both directories refuse a plugin that sells: no copy here talks about what the service costs.
 SELLING = re.compile(r'\b(plans?|pric(?:e|es|ed|ing)|bill(?:s|ed|ing)?|trials?|discounts?|coupons?|upgrad\w*|'
                      r'subscri\w*|checkout|purchas\w*|paid|free|overage|invoices?|credits?)\b', re.I)
-# Said once, where the copy lists what the server returns: naming that field is not selling.
-NOT_SELLING = re.compile(r"\bname\s+of\s+the\s+store's\s+plan\b")
+# Naming a field the server returns, and repeating the one thing a tool says about it, is not selling.
+NOT_SELLING = re.compile(r"\bname\s+of\s+the\s+store's\s+plan\b|\bThis\s+store's\s+plan\s+does\s+not\s+include\s+that\.")
+# The table of the tools as built, in the server's repository: compared with when it is on this computer.
+TOOLS_MD = ('backend/merchant_mcp/TOOLS.md', 'backend-merchant-mcp/merchant_mcp/TOOLS.md')
+# Names from the tools' answers that the skills use. An argument is checked against TOOLS.md instead.
+RESULT_FIELDS = {'cannot_switch_on_because', 'chosen_by', 'not_added', 'not_confirmed', 'photos_failed',
+                 'reading_notes', 'shopper_limit', 'store_paused', 'tryon_team', 'unique_visitors'}
+CODE_NAME = re.compile(r'`([a-z]+(?:_[a-z0-9]+)+)`')
 README_WORDS = 40
 OPENAI_CATEGORIES = [
     'Productivity', 'Creativity', 'Developer Tools', 'Business & Operations', 'Data & Analytics',
@@ -415,10 +422,14 @@ def check_marketplace(repo: Path) -> list[str]:
     return []
 
 
+def _hints_rows(repo: Path) -> list[tuple]:
+    return re.findall(r'^\| `([a-z_]+)` \| (true|false) \| (true|false) \| (true|false) \| (.+?) \|$',
+                      (repo / 'listing/openai.md').read_text(encoding='utf-8'), flags=re.M)
+
+
 def check_hints_table(repo: Path) -> list[str]:
     """listing/openai.md: one row per tool, three true/false hints and a reason for each."""
-    rows = re.findall(r'^\| `([a-z_]+)` \| (true|false) \| (true|false) \| (true|false) \| (.+?) \|$',
-                      (repo / 'listing/openai.md').read_text(encoding='utf-8'), flags=re.M)
+    rows = _hints_rows(repo)
     names = [row[0] for row in rows]
     problems = [f'listing/openai.md: no complete hints row for {t}' for t in sorted(TOOLS - set(names))]
     problems += [f'listing/openai.md: hints row for {t}, which is not a tool' for t in sorted(set(names) - TOOLS)]
@@ -427,6 +438,53 @@ def check_hints_table(repo: Path) -> list[str]:
     problems += [f'listing/openai.md: {name} is read-only and destructive' for name, ro, de, _, _ in rows
                  if ro == de == 'true']
     return problems
+
+
+def tools_md_path(repo: Path) -> Path | None:
+    """TOOLS.md of the server: $TRYON_TOOLS_MD, or a checkout of the server beside this repository."""
+    named = os.environ.get('TRYON_TOOLS_MD')
+    found = [Path(named)] if named else [repo.parent / path for path in TOOLS_MD]
+    return next((path for path in reversed(found) if path.is_file()), None)
+
+
+def read_tools_md(path: Path) -> dict[str, dict]:
+    """tool -> {hints: ('true', 'false', ...), arguments: {...}} from the table of the server's tools."""
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines() if line.startswith('|')]
+    cells = [[cell.strip() for cell in line.strip('|').split('|')] for line in lines]
+    columns = cells[0]
+    built = {}
+    for row in cells[2:]:
+        row = dict(zip(columns, row))
+        built[row['Tool'].strip('`')] = {
+            'hints': tuple({'yes': 'true', 'no': 'false'}[row[c]] for c in ('Read-only', 'Destructive', 'Open world')),
+            'arguments': set(re.findall(r'`([a-z0-9_]+)`', row['Arguments'])),
+        }
+    return built
+
+
+def check_against_server(repo: Path, tools_md: Path) -> list[str]:
+    """The tools, hints and arguments named here are those of the server as built."""
+    built = read_tools_md(tools_md)
+    problems = [f'scripts/check.py: TOOLS lacks {t}, a tool of the server' for t in sorted(set(built) - TOOLS)]
+    problems += [f'scripts/check.py: TOOLS has {t}, which the server does not' for t in sorted(TOOLS - set(built))]
+    for name, *hints, _reason in _hints_rows(repo):
+        if name in built and tuple(hints) != built[name]['hints']:
+            problems.append(f'listing/openai.md: hints of {name} are {hints}, the server has {list(built[name]["hints"])}')
+    known = TOOLS | RESULT_FIELDS | {a for tool in built.values() for a in tool['arguments']}
+    skills = repo / PLUGIN_DIR / 'skills'
+    for path in _copy_files(skills):
+        for name in sorted(set(CODE_NAME.findall(_text_content(path))) - known):
+            problems.append(f'{PLUGIN_DIR}/skills/{path.relative_to(skills).as_posix()}: {name} is not a tool, '
+                            'an argument or a known result of the server')
+    return problems
+
+
+# listing/openai.md, "Listing": the row of each short field, compared as a whole.
+LISTING_ROWS = {
+    'Display name': 'displayName', 'Short description': 'shortDescription', 'Developer name': 'developerName',
+    'Category': 'category', 'Website': 'websiteURL', 'Support': 'supportURL',
+    'Privacy policy': 'privacyPolicyURL', 'Terms of service': 'termsOfServiceURL',
+}
 
 
 def _plain(text: str) -> str:
@@ -440,11 +498,13 @@ def check_listing_copy(repo: Path) -> list[str]:
     interface = manifest.get('interface', {})
     openai = manifest.get('extensions', {}).get('com.openai', {})
     cases = openai.get('review', {}).get('test_cases', {})
-    texts = [manifest.get('name', ''), ', '.join(interface.get('capabilities', [])),
-             openai.get('publication', {}).get('release_notes', '')]
-    texts += [interface.get(f, '') for f in (
-        'displayName', 'shortDescription', 'longDescription', 'developerName', 'category',
-        'websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL')]
+    raw = (repo / 'listing/openai.md').read_text(encoding='utf-8')
+    rows = dict(re.findall(r'^\| ([^|]+?) \| [^|]+? \| (.*?) \|$', raw, flags=re.M))
+    expected = {'Package name': manifest.get('name'), 'Capabilities': ', '.join(interface.get('capabilities', []))}
+    expected |= {row: interface.get(field) for row, field in LISTING_ROWS.items()}
+    problems = [f'listing/openai.md: the row {row!r} says {rows.get(row)!r}, the manifest {value!r}'
+                for row, value in expected.items() if rows.get(row) != value]
+    texts = [interface.get('longDescription', ''), openai.get('publication', {}).get('release_notes', '')]
     texts += interface.get('defaultPrompt', [])
     # A case's prompt, tools and answer as one text: a tool name alone is also in the hints table.
     for case in cases.get('positive', []):
@@ -453,13 +513,13 @@ def check_listing_copy(repo: Path) -> list[str]:
                   f'- Expected: {case.get("expected_behavior")}']
     for case in cases.get('negative', []):
         texts += [case.get('description', ''), f'Prompt: {case.get("prompt")}']
-    listing = _plain((repo / 'listing/openai.md').read_text(encoding='utf-8'))
-    return [f'listing/openai.md: lacks this text of the manifest: {text[:80]!r}'
-            for text in texts if _plain(text) not in listing]
+    listing = _plain(raw)
+    return problems + [f'listing/openai.md: lacks this text of the manifest: {text[:80]!r}'
+                       for text in texts if _plain(text) not in listing]
 
 
 DATA_FACTS = ('What the server receives', 'What it returns', 'Personal data of shoppers', 'Personal data of staff',
-              'What it logs', 'Uploaded files')
+              'What it logs', 'What it keeps about a connection', 'Uploaded files')
 
 
 def check_data_facts(repo: Path) -> list[str]:
@@ -500,6 +560,11 @@ def main(repo: Path | None = None) -> int:
     problems = [f'{PLUGIN_DIR}/{p}' for p in run(plugin) + check_allowed_files(plugin)]
     problems += check_marketplace(repo) + check_hints_table(repo) + check_listing_copy(repo)
     problems += check_anthropic_fields(repo) + check_data_facts(repo)
+    tools_md = tools_md_path(repo)
+    if tools_md:
+        problems += check_against_server(repo, tools_md)
+    else:
+        print('Not compared with the server: its TOOLS.md is not on this computer.', file=sys.stderr)
     outside = [repo / 'listing', repo / '.claude-plugin']
     problems += [f'{folder.name}/{p}' for folder in outside for p in check_wording(folder) + check_tool_names(folder)]
     readme = (repo / 'README.md').read_text(encoding='utf-8')

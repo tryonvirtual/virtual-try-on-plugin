@@ -2,12 +2,15 @@
 import contextlib
 import io
 import json
+import os
+import re
 import struct
 import sys
 import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -100,16 +103,27 @@ def make_plugin(root: Path, *, claude=None, codex=None, readme_text=None, skill=
 
 
 def manifest_copy(codex):
+    """What listing/openai.md must say of this manifest."""
     interface = codex['interface']
     cases = codex['extensions']['com.openai']['review']['test_cases']
-    lines = [codex['name'], ', '.join(interface['capabilities'])]
-    lines += [interface[f] for f in ('displayName', 'shortDescription', 'longDescription', 'developerName', 'category')]
-    lines += [value for key, value in interface.items() if key.endswith('URL')]
+    rows = {'Package name': codex['name'], 'Capabilities': ', '.join(interface['capabilities']),
+            **{row: interface[field] for row, field in check.LISTING_ROWS.items()}}
+    lines = ['| Field | Limit | Value |', '|---|---|---|', *(f'| {row} | 30 | {value} |' for row, value in rows.items())]
+    lines += ['', interface['longDescription'], *interface['defaultPrompt']]
     lines += [c['description'] for kind in cases.values() for c in kind]
     lines += [f'- Prompt: {c["prompt"]}\n   - Tools: `{c["tools_triggered"]}`\n   - Expected: {c["expected_behavior"]}'
               for c in cases['positive']]
-    lines += interface['defaultPrompt'] + [f'- Prompt: {c["prompt"]}' for c in cases['negative']]
+    lines += [f'- Prompt: {c["prompt"]}' for c in cases['negative']]
     return '\n'.join(lines) + '\n'
+
+
+def tools_md(changes=None, drop=()):
+    """The server's table, with the hints hints_table() gives; `changes` maps a tool to its three hints."""
+    changes = changes or {}
+    rows = ['| Tool | Permission | Read-only | Destructive | Open world | Arguments |', '|---|---|---|---|---|---|']
+    rows += [f'| `{t}` | `read` | {" | ".join(changes.get(t, ("yes", "no", "no")))} | `product_id` (required) |'
+             for t in sorted(check.TOOLS) if t not in drop]
+    return '# The tools\n\n' + '\n'.join(rows) + '\n'
 
 
 def hints_table(drop=(), extra=''):
@@ -342,6 +356,12 @@ class CheckTests(unittest.TestCase):
                 self.setUp()
                 self.assert_reported(self.problems(skill=SKILL + sentence + '\n'), 'selling word')
 
+    def test_repeating_the_answer_about_the_plan_is_allowed(self):
+        self.assertEqual(self.problems(skill=SKILL + "Say: This store's plan\ndoes not include that.\n"), [])
+        self.setUp()
+        self.assert_reported(self.problems(skill=SKILL + "This store's plan does not include that report.\n"),
+                             'selling word')
+
     def test_a_tool_the_server_does_not_have_is_reported(self):
         self.assert_reported(self.problems(skill=SKILL + 'Call `get_sales_after_tryon`.\n'),
                              'get_sales_after_tryon')
@@ -381,13 +401,19 @@ class RepositoryTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.repo = Path(tmp.name)
+        self.repo = Path(tmp.name) / 'plugin'
+        self.repo.mkdir()
+        self.tools_md = Path(tmp.name) / 'TOOLS.md'  # not there unless a test writes it
+        env = mock.patch.dict(os.environ, {'TRYON_TOOLS_MD': str(self.tools_md)})
+        env.start()
+        self.addCleanup(env.stop)
 
     def main(self):
-        """(exit code, printed problems)"""
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
+        """(exit code, printed problems); what is said beside them is in self.said."""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = check.main(self.repo)
+        self.said = err.getvalue()
         return code, out.getvalue()
 
     def test_a_complete_repository_passes(self):
@@ -418,7 +444,7 @@ class RepositoryTests(unittest.TestCase):
         make_repo(self.repo)
         path = self.repo / 'listing' / 'openai.md'
         complete = path.read_text()
-        for text in (PROMPTS[0], 'Productivity', 'https://tryonvirtual.com/privacy-policy', 'n1', 'p1'):
+        for text in (PROMPTS[0], 'n1', 'p1', 'Manage try-on for your store.'):
             with self.subTest(text):
                 path.write_text(complete.replace(text, 'something else'))
                 self.assertIn(f'lacks this text of the manifest: {text!r}', self.main()[1])
@@ -426,6 +452,56 @@ class RepositoryTests(unittest.TestCase):
             with self.subTest(text):
                 path.write_text(complete.replace(text, 'something else', 1))
                 self.assertIn("lacks this text of the manifest: 'Prompt: prompt 0 - Tools", self.main()[1])
+
+    def test_each_row_of_the_listing_is_compared_as_a_whole(self):
+        make_repo(self.repo)
+        path = self.repo / 'listing' / 'openai.md'
+        complete = path.read_text()
+        for row in ('Package name', 'Capabilities', *check.LISTING_ROWS):
+            with self.subTest(row):
+                changed, times = re.subn(rf'^(\| {row} \| 30 \| .*) \|$', r'\1x |', complete, flags=re.M)
+                self.assertEqual(times, 1)
+                path.write_text(changed)
+                self.assertIn(f'the row {row!r} says', self.main()[1])
+                path.write_text(re.sub(rf'^\| {row} \|.*\n', '', complete, flags=re.M))
+                self.assertIn(f'the row {row!r} says None', self.main()[1])
+
+    def test_the_server_table_is_skipped_with_a_note_when_it_is_not_there(self):
+        make_repo(self.repo)
+        self.assertEqual(self.main(), (0, ''))
+        self.assertIn('Not compared with the server', self.said)
+
+    def test_a_listing_equal_to_the_server_table_passes(self):
+        make_repo(self.repo)
+        self.tools_md.write_text(tools_md())
+        self.assertEqual(self.main(), (0, ''))
+        self.assertEqual(self.said, '')
+
+    def test_hints_other_than_the_servers_are_reported(self):
+        make_repo(self.repo)
+        for hints in (('no', 'no', 'no'), ('yes', 'yes', 'no'), ('yes', 'no', 'yes')):
+            with self.subTest(hints):
+                self.tools_md.write_text(tools_md({'get_store': hints}))
+                self.assertIn('hints of get_store', self.main()[1])
+
+    def test_a_tool_the_server_lost_is_reported(self):
+        make_repo(self.repo)
+        self.tools_md.write_text(tools_md(drop={'get_store'}))
+        self.assertIn('TOOLS has get_store, which the server does not', self.main()[1])
+
+    def test_a_tool_the_server_gained_is_reported(self):
+        make_repo(self.repo)
+        self.tools_md.write_text(tools_md() + '| `get_hats` | `read` | yes | no | no | none |\n')
+        self.assertIn('TOOLS lacks get_hats', self.main()[1])
+
+    def test_an_argument_no_tool_has_is_reported(self):
+        plugin = make_repo(self.repo)
+        self.tools_md.write_text(tools_md())
+        skill = plugin / 'skills' / 'add-products' / 'SKILL.md'
+        skill.write_text(SKILL + 'Send `product_id`.\n')
+        self.assertEqual(self.main(), (0, ''))
+        skill.write_text(SKILL + 'Send `product_ref`.\n')
+        self.assertIn('product_ref is not a tool, an argument', self.main()[1])
 
     def test_release_notes_missing_from_the_listing_are_reported(self):
         plugin = make_repo(self.repo)
