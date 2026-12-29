@@ -1,0 +1,4 @@
+interface:
+  display_name: "Read try-on results"
+  short_description: "What the numbers mean, what is next"
+  default_prompt: "Use $read-try-on-results to explain my last 30 days and give me three next steps."

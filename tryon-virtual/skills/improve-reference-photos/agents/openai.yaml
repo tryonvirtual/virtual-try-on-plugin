@@ -1,0 +1,4 @@
+interface:
+  display_name: "Improve reference photos"
+  short_description: "Better photos, better try-ons"
+  default_prompt: "Use $improve-reference-photos to check one of my products and tell me which photo to replace."

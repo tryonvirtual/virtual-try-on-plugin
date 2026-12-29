@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set up try-on"
+  short_description: "Switch products on, with a preview"
+  default_prompt: "Use $set-up-try-on to find my products without try-on and show me what it takes to switch them on."

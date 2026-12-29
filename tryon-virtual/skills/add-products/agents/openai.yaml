@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add products"
+  short_description: "New products and their photos"
+  default_prompt: "Use $add-products to add a new product with its photos to my store."

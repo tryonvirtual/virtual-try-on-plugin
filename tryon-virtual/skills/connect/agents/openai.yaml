@@ -1,0 +1,4 @@
+interface:
+  display_name: "Connect TryOn Virtual"
+  short_description: "Approve access, pick permissions"
+  default_prompt: "Use $connect to check which store is connected and what you may do with it."
