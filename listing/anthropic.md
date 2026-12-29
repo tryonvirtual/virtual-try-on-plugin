@@ -98,16 +98,17 @@ holds no client credentials. Metadata:
   image addresses. Also the photos the person uploads through an upload link. It
   receives only what is passed in each request.
 - **What it returns:** the store's name and type, the name of the store's plan
-  and its use this month; the name of the staff member who connected, the
-  assistant and its permissions; products and their photos, with small
-  thumbnails of the store's own photos; store settings; upload links; whether the
-  try-on button is on the live theme; product page views and try-on results, as
-  totals.
+  and its use this month; the name of the person who connected, when their
+  account has one; the assistant and its permissions; products and their photos,
+  with small thumbnails of the store's own photos; store settings; upload links;
+  whether the try-on button is on the live theme; product page views and try-on
+  results, as totals.
 - **Personal data of shoppers:** none is returned. No names, emails, photos,
   order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and in the log. At sign-in, an assistant that asks for
-  the person's email address, as ChatGPT does, receives it.
+  kept with the connection and in the log. No tool returns their email address.
+  It is shared only at sign-in, with an assistant that asks for it, as ChatGPT
+  does.
 - **What it logs:** each tool call, for 180 days or until the store's data is
   deleted: the store, the staff member's name and email at the time, the
   assistant, the tool, what was passed to it with long values shortened, whether
@@ -169,13 +170,15 @@ Read from `tryon-virtual/.claude-plugin/plugin.json` and
 ## Data handling
 
 - **Reads or stores personal data:** the plugin stores nothing. Through its
-  connector the assistant reads the name of the staff member who connected and
-  the store's own data. No personal data of shoppers. The server keeps that
-  person's name and email, as Part 1, step 7 says.
+  connector the assistant reads the name of the person who connected, when their
+  account has one, and the store's own data. No personal data of shoppers. The
+  server keeps that person's name and email, as Part 1, step 7 says.
 - **Sends data to services other than its declared connectors:** no.
-- **How long it keeps data:** the plugin keeps none. The server's log of
-  tool calls and its connection records are kept for 180 days, as Part 1, step 7
-  says.
+- **How long it keeps data:** the plugin keeps none. The server logs each tool
+  call, for 180 days or until the store's data is deleted. It keeps who connected
+  which assistant, its permissions and when it was last used, while the
+  connection exists and for 180 days after it is disconnected, or until the
+  store's data is deleted.
 - **Intended for people under 18:** no.
 
 ## Compliance

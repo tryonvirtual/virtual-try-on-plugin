@@ -45,7 +45,7 @@
               "description": "Find the products without try-on and what stops each one.",
               "prompt": "Which of my products have try-on switched off, and what is stopping each one?",
               "tools_triggered": "get_catalog_opportunities, list_products",
-              "expected_behavior": "Calls get_catalog_opportunities for the counts and for the products that cannot be switched on, each with its reason, such as a missing category, and list_products with tryon_enabled false for the full list. Reports a product with nothing in the way as ready to switch on. Changes nothing."
+              "expected_behavior": "Calls get_catalog_opportunities for the counts and for the products that cannot be switched on, each with its reason, such as a missing category, and list_products with tryon_enabled false for the full list. Reports a product with nothing in the way as ready to switch on once a mode is chosen. Changes nothing."
             },
             {
               "description": "Switch try-on on for a group of products, with a preview and a clear yes first.",

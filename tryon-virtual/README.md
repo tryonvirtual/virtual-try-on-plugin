@@ -28,9 +28,10 @@ The plugin adds five skills that walk the assistant through those jobs:
 
 ## How it treats your store
 
-- **You see a change before it happens.** The assistant can preview a change to
-  up to 50 products without making it. The skills tell it to show you that
-  preview and wait for your yes.
+- **You can preview product changes before they are made.** The assistant can
+  show what switching try-on, or changing the category or mode, would do to up to
+  50 products without doing it. The skills tell it to show you that preview, and
+  to ask before it changes a photo.
 - **It works on one store: yours.** A connection reaches only the store you
   approved it for.
 - **It sees totals, not shoppers.** Results come back as counts and rates. No
@@ -112,16 +113,17 @@ server and five skills written in plain text.
   image addresses. Also the photos the person uploads through an upload link. It
   receives only what is passed in each request.
 - **What it returns:** the store's name and type, the name of the store's plan
-  and its use this month; the name of the staff member who connected, the
-  assistant and its permissions; products and their photos, with small
-  thumbnails of the store's own photos; store settings; upload links; whether the
-  try-on button is on the live theme; product page views and try-on results, as
-  totals.
+  and its use this month; the name of the person who connected, when their
+  account has one; the assistant and its permissions; products and their photos,
+  with small thumbnails of the store's own photos; store settings; upload links;
+  whether the try-on button is on the live theme; product page views and try-on
+  results, as totals.
 - **Personal data of shoppers:** none is returned. No names, emails, photos,
   order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and in the log. At sign-in, an assistant that asks for
-  the person's email address, as ChatGPT does, receives it.
+  kept with the connection and in the log. No tool returns their email address.
+  It is shared only at sign-in, with an assistant that asks for it, as ChatGPT
+  does.
 - **What it logs:** each tool call, for 180 days or until the store's data is
   deleted: the store, the staff member's name and email at the time, the
   assistant, the tool, what was passed to it with long values shortened, whether
