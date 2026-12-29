@@ -19,16 +19,16 @@ seen a preview and said yes.
   Say how many match before going further.
 - When the person says "all my products", offer to start with the ones
   shoppers already visit. `get_catalog_opportunities` lists products with
-  visits or sales and no try-on.
+  visits and no try-on.
 
 ## 2. See what is in the way
 
-`get_product` lists what stops a product from being switched on. Three things
-do:
+`get_product` lists what stops a product from being switched on, and returns
+small thumbnails of its photos. Three things stop it:
 
 | In the way | What to do |
 |---|---|
-| No category | Suggest one from the title and photos, and ask. Never guess silently: the category decides how the product is placed on the shopper. |
+| No category | Suggest one from the title and the thumbnails, and ask. Never guess silently: the category decides how the product is placed on the shopper. |
 | Live AR with no 3D model | Offer AI photo try-on, which needs photos only. This connection cannot make or upload a 3D model; the person does that in the panel or the Shopify app. |
 | A beauty product set to live AR | Beauty products work with AI photo try-on only. |
 

@@ -93,15 +93,25 @@ holds no client credentials. Metadata:
   through.
 - **Personal health data:** no.
 - **Sponsored content:** no.
-- **What the server receives:** the tool name and its arguments: search words,
-  product ids, the changes the person agreed to, and image addresses. It does
-  not ask for or store the conversation.
-- **What it returns:** the store's name, type, account level and use this
-  month; the name of the staff member who connected and what they allowed;
-  products and their photos; store settings; try-on results as totals. No
-  personal data of shoppers.
-- **Retention:** a log of tool calls, by staff member, for 180 days. Uploaded
-  files that are never used are deleted after 24 hours.
+- **What the server receives:** the name of the tool and its arguments: search
+  words, product ids, the changes the person agreed to, and image addresses.
+  Also the photos the person uploads through an upload link. It does not
+  receive the rest of the conversation.
+- **What it returns:** the store's name and type, the name of the store's plan
+  and its use this month; the name of the staff member who connected, the
+  assistant and its permissions; products and their photos, with small
+  thumbnails; store settings; upload links; product page views and try-on
+  results, as totals.
+- **Personal data of shoppers:** none is returned. No names, emails, photos,
+  order numbers, visitor or session ids, or IP addresses.
+- **Personal data of staff:** the name and email of the person who connected,
+  kept with the connection and in the log. An assistant that asks for the
+  person's email address at sign-in, as ChatGPT does, receives it.
+- **What it logs:** every tool call, for 180 days: the store, the staff
+  member's name and email at the time, the assistant, the tool, its arguments
+  with long values shortened, whether it changed anything, the result code and
+  how long it took.
+- **Uploaded files:** deleted after 24 hours if they are never used.
 
 ## 8. Test and launch
 
@@ -123,7 +133,7 @@ Seven statements to acknowledge. What is true for each:
 | Financial transactions | None. No tool moves money or starts a charge. |
 | AI media generation | None. No tool creates or edits an image, video or sound, builds a 3D model or runs a try-on. The tools choose which of the merchant's own photos the store's try-on uses. The try-on that shoppers run in the store is a separate service that this connector does not call. |
 | Prompt injection | Tool descriptions say only what each tool does. Product titles and other store text are returned as data. |
-| Conversation data | Not collected. Only the arguments of a call are logged. |
+| Conversation data | Not collected. The server receives a tool call, not the conversation, and logs what step 7 lists under "What it logs". |
 | Public documentation | `https://docs.tryonvirtual.com/ai-assistants/` |
 
 ## 10. Review and submit
@@ -152,11 +162,12 @@ Read from `tryon-virtual/.claude-plugin/plugin.json` and
 ## Data handling
 
 - **Reads or stores personal data:** the plugin stores nothing. Through its
-  connector the assistant reads the name of the staff member who connected, and
-  the store's own data. No personal data of shoppers.
+  connector the assistant reads the name of the staff member who connected and
+  the store's own data. No personal data of shoppers. The server keeps that
+  person's name and email, as Part 1, step 7 says.
 - **Sends data to services other than its declared connectors:** no.
-- **How long it keeps data:** the plugin keeps none. The server keeps a log of
-  tool calls for 180 days.
+- **How long it keeps data:** the plugin keeps none. The server's log of
+  tool calls is kept for 180 days; Part 1, step 7 lists its fields.
 - **Intended for people under 18:** no.
 
 ## Compliance

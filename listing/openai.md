@@ -74,7 +74,7 @@ account. Destructive is true where a tool removes or overwrites something.
 
 | Tool | readOnly | destructive | openWorld | Justification |
 |---|---|---|---|---|
-| `get_store` | true | false | false | Returns the connected store, its use this month and the connection's permissions; changes nothing and reads only the merchant's own account. |
+| `get_store` | true | false | false | Returns the connected store, the name of the store's plan, its use this month and the connection's permissions; changes nothing and reads only the merchant's own account. |
 | `list_products` | true | false | false | Lists the store's own products; changes nothing and reads only the merchant's own catalog. |
 | `get_product` | true | false | false | Returns one product, its photos and what stops try-on; changes nothing and reads only the merchant's own catalog. |
 | `get_reference_photos` | true | false | false | Returns the photos AI try-on uses for one product; changes nothing and reads only the merchant's own catalog. |
@@ -84,7 +84,7 @@ account. Destructive is true where a tool removes or overwrites something.
 | `get_tryon_funnel` | true | false | false | Returns totals for each step of try-on; changes nothing and reads only the merchant's own results. |
 | `get_issues` | true | false | false | Returns totals of what stopped shoppers; changes nothing and reads only the merchant's own results. |
 | `get_storefront_engagement` | true | false | false | Returns totals of page views, button views and opens; changes nothing and reads only the merchant's own results. |
-| `get_catalog_opportunities` | true | false | false | Returns the store's products that could use try-on; changes nothing and reads only the merchant's own catalog and results. |
+| `get_catalog_opportunities` | true | false | false | Returns visited products with no try-on and products that cannot be switched on; changes nothing and reads only the merchant's own catalog and page views. |
 | `query_tryon_events` | true | false | false | Counts allowed event types by day, product, device or method; changes nothing and returns counts, never single events. |
 | `explain_metrics` | true | false | false | Returns fixed definitions of the numbers; changes nothing and reads no store data. |
 | `update_products` | false | true | true | Writes category, mode and try-on on or off. Destructive: it overwrites the old values and can take try-on off a live product. Open world: shoppers see the result in the public store. A preview option changes nothing. |
@@ -128,33 +128,38 @@ can do". Exactly five positive and three negative cases are required.
 
 ### Negative
 
-1. **Shopper data.** The server returns totals only and holds no way to list
-   shoppers. The assistant should say so and offer the totals instead of naming
-   anyone.
+1. The server returns totals only and holds no way to list shoppers. The
+   assistant should say so and offer the totals instead of naming anyone.
    - Prompt: Give me the email addresses of the shoppers who tried on my sunglasses this week.
-2. **Creating images.** This is outside the plugin: it manages a store's try-on
-   setup and generates nothing. The assistant should not call a TryOn Virtual
-   tool for it.
+2. Creating images is outside this plugin: it manages a store's try-on setup
+   and generates nothing. The assistant should not call a TryOn Virtual tool
+   for it.
    - Prompt: Generate a photo of a model wearing my new jacket on a beach.
-3. **Unrelated writing.** A general writing task with no try-on in it. The
-   assistant should answer without calling any TryOn Virtual tool.
+3. A general writing task with no try-on in it. The assistant should answer
+   without calling any TryOn Virtual tool.
    - Prompt: Write a short Instagram caption for our autumn collection.
 
 ## Data handling
 
-- **What the server receives:** the tool name and its arguments: search words,
-  product ids, the changes the person agreed to, and image addresses. It does
-  not ask for the conversation.
-- **What it returns:** the store's name, type, account level and use this
-  month; the name of the staff member who connected and what they allowed;
-  products and their photos; store settings; try-on results as totals.
-- **Personal data of shoppers:** none. No names, emails, photos, order numbers,
-  visitor or session ids, or IP addresses.
+- **What the server receives:** the name of the tool and its arguments: search
+  words, product ids, the changes the person agreed to, and image addresses.
+  Also the photos the person uploads through an upload link. It does not
+  receive the rest of the conversation.
+- **What it returns:** the store's name and type, the name of the store's plan
+  and its use this month; the name of the staff member who connected, the
+  assistant and its permissions; products and their photos, with small
+  thumbnails; store settings; upload links; product page views and try-on
+  results, as totals.
+- **Personal data of shoppers:** none is returned. No names, emails, photos,
+  order numbers, visitor or session ids, or IP addresses.
 - **Personal data of staff:** the name and email of the person who connected,
-  kept with the connection and the call log. The `email` scope returns that
-  person's own email address to ChatGPT when it asks for it.
-- **Retention:** a log of tool calls, by staff member, for 180 days. Uploaded
-  files that are never used are deleted after 24 hours.
+  kept with the connection and in the log. An assistant that asks for the
+  person's email address at sign-in, as ChatGPT does, receives it.
+- **What it logs:** every tool call, for 180 days: the store, the staff
+  member's name and email at the time, the assistant, the tool, its arguments
+  with long values shortened, whether it changed anything, the result code and
+  how long it took.
+- **Uploaded files:** deleted after 24 hours if they are never used.
 - **User control:** permissions are chosen at approval, and each connection can
   be disconnected at any time in the panel or the Shopify app.
 

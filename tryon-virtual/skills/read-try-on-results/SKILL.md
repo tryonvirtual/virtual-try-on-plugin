@@ -61,8 +61,8 @@ it.
   who allow analytics. Read them as a rate against each other, not as traffic.
 - **A refused camera is counted on every attempt.** Count shoppers.
 - **Two limits turn shoppers away.** One is the try-on limit for each shopper,
-  which the store sets itself and can change in `get_settings` and
-  `update_shopper_limit`. The other is the store's monthly use, shown by
+  which the store sets itself: `get_settings` shows it and
+  `update_shopper_limit` changes it. The other is the store's monthly use, shown by
   `get_store`. Say which one it is. For the second, state the fact and stop.
 - **Small counts swing.** Going from 2 to 4 is "2 more", never "up 100%".
 - **A new product or a switch in the period** breaks a comparison. Check

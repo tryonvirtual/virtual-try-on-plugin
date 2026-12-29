@@ -44,16 +44,20 @@ which permissions it has. That catches a wrong store before anything changes.
 Suggest the smallest set that does the job. Someone who only wants to
 understand their results needs Read alone.
 
-A connection never does more than the person's role allows today. If their
-role changes, the connection changes with it.
+A connection never does more than the person's role allows today. When a role
+is reduced, the connection loses those rights at once. When a role is raised,
+an existing connection gains nothing: it keeps the permissions it was approved
+with until the person connects again.
 
 ## Fixing a connection
 
 - **A permission is missing.** Name the permission the message names. The
   person disconnects the assistant, connects it again and leaves that
   permission ticked. Permissions are chosen only while approving.
-- **The person's role does not allow it.** Reconnecting will not help. A store
-  admin changes the role, or connects their own assistant.
+- **The person's role does not allow it.** Reconnecting alone will not help.
+  First a store admin changes the role. Then the person disconnects the
+  assistant, connects it again and ticks the permission. Or an admin makes the
+  change with their own assistant.
 - **The connection expired or was removed.** Sign in again from the
   assistant's own connector settings. This also happens when the Shopify app
   was uninstalled: install it first.

@@ -16,7 +16,7 @@ for try-on only and does not appear on the product page.
 
 | Slot | A good photo |
 |---|---|
-| `main` | The whole product, from the front, alone, on a plain background. Every try-on uses it, so it cannot be emptied. |
+| `main` | The whole product, from the front, alone, on a plain background. Every try-on uses it, so it can be replaced but never emptied. |
 | `second`, `third` | What the main photo cannot show: a close-up of a print, buckle or stone; the product worn, so its size reads right; the back or the side. |
 
 An empty second or third slot is better than a weak photo in it.
@@ -44,8 +44,10 @@ next ones worse.
 2. For a product in several colors, ask which color, and pass it. Each color
    has its own three slots, so a fix for red does nothing for blue.
 3. Go slot by slot: what the photo shows, any warning that came with it, and
-   whether it does that slot's job. Look at the photo when you can. When you
-   can only see its address, say so instead of describing it.
+   whether it does that slot's job. The answer includes small thumbnails: look
+   at them, and judge from what you see. They are too small for fine detail
+   such as stitching or small print, so for that give the person the link to the
+   full photo and ask.
 4. Name the one slot most worth changing, and why. Do not redo all three by
    reflex.
 
@@ -77,7 +79,8 @@ wait for a yes. Every shopper's next try-on uses the new photo.
 
 - A photo can fill one slot only. To swap two, put a different photo in one
   of them first.
-- To empty the second or third slot, send `photo_id` null.
+- To empty the second or third slot, send `photo_id` null. The main slot
+  refuses this: give it another photo instead.
 - A slot the TryOn Virtual team chose for the store cannot be changed here.
   The person can ask the team in the support chat.
 - To hand a slot back to the automatic choice, the person uses "Use automatic"
