@@ -29,6 +29,8 @@ TOOL_LIKE = re.compile(r'`((?:get|list|query|explain|update|create|add|remove|se
 # Both directories refuse a plugin that sells: no copy here talks about what the service costs.
 SELLING = re.compile(r'\b(plans?|pric(?:e|es|ed|ing)|bill(?:s|ed|ing)?|trials?|discounts?|coupons?|upgrad\w*|'
                      r'subscri\w*|checkout|purchas\w*|paid|free|overage|invoices?|credits?)\b', re.I)
+# Said once, where the copy lists what the server returns: naming that field is not selling.
+NOT_SELLING = re.compile(r"\bname\s+of\s+the\s+store's\s+plan\b")
 README_WORDS = 40
 OPENAI_CATEGORIES = [
     'Productivity', 'Creativity', 'Developer Tools', 'Business & Operations', 'Data & Analytics',
@@ -286,10 +288,18 @@ def _copy_files(root: Path) -> list[Path]:
             and not any(part in SKIP_DIRS for part in p.relative_to(root).parts)]
 
 
+def _selling_words(text: str) -> list[str]:
+    return sorted({m.group(0).lower() for m in SELLING.finditer(NOT_SELLING.sub(' ', text))})
+
+
+def _unknown_tools(text: str) -> list[str]:
+    return sorted(set(TOOL_LIKE.findall(text)) - TOOLS)
+
+
 def check_wording(root: Path) -> list[str]:
     problems = []
     for path in _copy_files(root):
-        for word in sorted({m.group(0).lower() for m in SELLING.finditer(_text_content(path))}):
+        for word in _selling_words(_text_content(path)):
             problems.append(f'{path.relative_to(root).as_posix()}: selling word {word!r}')
     return problems
 
@@ -297,7 +307,7 @@ def check_wording(root: Path) -> list[str]:
 def check_tool_names(root: Path) -> list[str]:
     problems = []
     for path in _copy_files(root):
-        for name in sorted(set(TOOL_LIKE.findall(_text_content(path))) - TOOLS):
+        for name in _unknown_tools(_text_content(path)):
             problems.append(f'{path.relative_to(root).as_posix()}: {name} is not a tool of the server')
     return problems
 
@@ -419,17 +429,54 @@ def check_hints_table(repo: Path) -> list[str]:
     return problems
 
 
+def _plain(text: str) -> str:
+    """Text without backticks and line wrapping, so a listing may format what the manifest says."""
+    return ' '.join(text.replace('`', '').split())
+
+
 def check_listing_copy(repo: Path) -> list[str]:
     """listing/openai.md repeats the manifest for reading and pasting: the two must say the same."""
     manifest = _read_json(repo / PLUGIN_DIR / '.codex-plugin/plugin.json')
     interface = manifest.get('interface', {})
-    cases = manifest.get('extensions', {}).get('com.openai', {}).get('review', {}).get('test_cases', {})
-    texts = [interface.get(f, '') for f in ('displayName', 'shortDescription', 'longDescription', 'developerName')]
+    openai = manifest.get('extensions', {}).get('com.openai', {})
+    cases = openai.get('review', {}).get('test_cases', {})
+    texts = [manifest.get('name', ''), ', '.join(interface.get('capabilities', [])),
+             openai.get('publication', {}).get('release_notes', '')]
+    texts += [interface.get(f, '') for f in (
+        'displayName', 'shortDescription', 'longDescription', 'developerName', 'category',
+        'websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL')]
     texts += interface.get('defaultPrompt', [])
-    for case in cases.get('positive', []) + cases.get('negative', []):
-        texts += [case.get('prompt', ''), case.get('expected_behavior', '')]
-    listing = (repo / 'listing/openai.md').read_text(encoding='utf-8')
-    return [f'listing/openai.md: lacks this text of the manifest: {text[:80]!r}' for text in texts if text not in listing]
+    # A case's prompt, tools and answer as one text: a tool name alone is also in the hints table.
+    for case in cases.get('positive', []):
+        texts += [case.get('description', ''),
+                  f'Prompt: {case.get("prompt")} - Tools: {case.get("tools_triggered")} '
+                  f'- Expected: {case.get("expected_behavior")}']
+    for case in cases.get('negative', []):
+        texts += [case.get('description', ''), f'Prompt: {case.get("prompt")}']
+    listing = _plain((repo / 'listing/openai.md').read_text(encoding='utf-8'))
+    return [f'listing/openai.md: lacks this text of the manifest: {text[:80]!r}'
+            for text in texts if _plain(text) not in listing]
+
+
+DATA_FACTS = ('What the server receives', 'What it returns', 'Personal data of shoppers', 'Personal data of staff',
+              'What it logs', 'Uploaded files')
+
+
+def check_data_facts(repo: Path) -> list[str]:
+    """What is received, returned and kept is said in three places, and must be the same in each."""
+    paths = (f'{PLUGIN_DIR}/README.md', 'listing/openai.md', 'listing/anthropic.md')
+    texts = {p: (repo / p).read_text(encoding='utf-8') for p in paths}
+    problems = []
+    for fact in DATA_FACTS:
+        said = {}
+        for path, text in texts.items():
+            found = re.search(rf'^- \*\*{fact}:\*\*(.*?)(?=^- |^\s*$|\Z)', text, flags=re.M | re.S)
+            said[path] = _plain(found.group(1)) if found else None
+            if not said[path]:
+                problems.append(f'{path}: does not say "{fact}"')
+        if len({s for s in said.values() if s}) > 1:
+            problems.append(f'"{fact}" is not the same text in {", ".join(paths)}')
+    return problems
 
 
 ANTHROPIC_LIMITS = {'Name': 100, 'One-liner': 200, 'Description': 2000}
@@ -452,11 +499,12 @@ def main(repo: Path | None = None) -> int:
     plugin = repo / PLUGIN_DIR
     problems = [f'{PLUGIN_DIR}/{p}' for p in run(plugin) + check_allowed_files(plugin)]
     problems += check_marketplace(repo) + check_hints_table(repo) + check_listing_copy(repo)
-    problems += check_anthropic_fields(repo)
+    problems += check_anthropic_fields(repo) + check_data_facts(repo)
     outside = [repo / 'listing', repo / '.claude-plugin']
     problems += [f'{folder.name}/{p}' for folder in outside for p in check_wording(folder) + check_tool_names(folder)]
-    problems += [f'README.md: selling word {w.lower()!r}'
-                 for w in SELLING.findall((repo / 'README.md').read_text(encoding='utf-8'))]
+    readme = (repo / 'README.md').read_text(encoding='utf-8')
+    problems += [f'README.md: selling word {word!r}' for word in _selling_words(readme)]
+    problems += [f'README.md: {name} is not a tool of the server' for name in _unknown_tools(readme)]
     for problem in problems:
         print(problem)
     return 1 if problems else 0

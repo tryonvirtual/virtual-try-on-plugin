@@ -9,7 +9,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 git -C "$repo" archive HEAD | tar -x -C "$tmp"
-cp "$repo/scripts/build-openai-zip.sh" "$tmp/scripts/build-openai-zip.sh" 2>/dev/null || true
+cp "$repo/scripts/build-openai-zip.sh" "$tmp/scripts/build-openai-zip.sh"
 printf '\0' > "$tmp/.DS_Store"
 printf '\0' > "$tmp/tryon-virtual/.DS_Store"
 printf '\0' > "$tmp/tryon-virtual/skills/.DS_Store"

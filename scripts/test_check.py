@@ -30,6 +30,9 @@ AUTH = {'type': 'oauth', 'authorizationUrl': 'https://mcp.tryonvirtual.com/oauth
         'tokenUrl': 'https://mcp.tryonvirtual.com/oauth/token', 'client': {'mode': 'cimd'}}
 
 
+FACTS = ''.join(f'- **{fact}:** some\n  text.\n' for fact in check.DATA_FACTS)
+
+
 def png(width=512, height=512, extra=b''):
     def chunk(kind, body):
         return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
@@ -77,7 +80,7 @@ def codex_manifest(**over):
 
 def readme(lines=README_LINES, prose=PROSE):
     asks = '\n'.join(f'- "{line}"' for line in lines)
-    return f'# TryOn Virtual\n\n{prose}\n\n## What you can ask\n\n{asks}\n\n{CODE_BLOCK}'
+    return f'# TryOn Virtual\n\n{prose}\n\n## What you can ask\n\n{asks}\n\n{CODE_BLOCK}\n{FACTS}'
 
 
 def make_plugin(root: Path, *, claude=None, codex=None, readme_text=None, skill=SKILL, mcp=None):
@@ -99,9 +102,14 @@ def make_plugin(root: Path, *, claude=None, codex=None, readme_text=None, skill=
 def manifest_copy(codex):
     interface = codex['interface']
     cases = codex['extensions']['com.openai']['review']['test_cases']
-    lines = [interface[f] for f in ('displayName', 'shortDescription', 'longDescription', 'developerName')]
-    lines += interface['defaultPrompt'] + [c['prompt'] for kind in cases.values() for c in kind]
-    return '\n'.join(lines + [c['expected_behavior'] for c in cases['positive']]) + '\n'
+    lines = [codex['name'], ', '.join(interface['capabilities'])]
+    lines += [interface[f] for f in ('displayName', 'shortDescription', 'longDescription', 'developerName', 'category')]
+    lines += [value for key, value in interface.items() if key.endswith('URL')]
+    lines += [c['description'] for kind in cases.values() for c in kind]
+    lines += [f'- Prompt: {c["prompt"]}\n   - Tools: `{c["tools_triggered"]}`\n   - Expected: {c["expected_behavior"]}'
+              for c in cases['positive']]
+    lines += interface['defaultPrompt'] + [f'- Prompt: {c["prompt"]}' for c in cases['negative']]
+    return '\n'.join(lines) + '\n'
 
 
 def hints_table(drop=(), extra=''):
@@ -119,10 +127,10 @@ def make_repo(repo: Path, *, table=None, one_liner='Manage try-on.'):
     (repo / 'README.md').write_text('# TryOn Virtual\n')
     (repo / 'listing').mkdir()
     (repo / 'listing' / 'openai.md').write_text(
-        manifest_copy(codex_manifest()) + (hints_table() if table is None else table))
+        manifest_copy(codex_manifest()) + (hints_table() if table is None else table) + '\n' + FACTS)
     (repo / 'listing' / 'anthropic.md').write_text(
         f'**Name (100):** TryOn Virtual\n\n**One-liner (200):** {one_liner}\n\n'
-        '**Description (2,000):**\n\nManage try-on.\n\n**Icon:** the PNG.\n')
+        '**Description (2,000):**\n\nManage try-on.\n\n**Icon:** the PNG.\n\n' + FACTS)
     return plugin
 
 
@@ -327,6 +335,13 @@ class CheckTests(unittest.TestCase):
     def test_words_that_only_look_like_selling_are_allowed(self):
         self.assertEqual(self.problems(skill=SKILL + 'Explain, plant, priceless, freely, billboard.\n'), [])
 
+    def test_naming_the_plan_field_is_the_only_exception(self):
+        self.assertEqual(self.problems(skill=SKILL + "It returns the name of the\nstore's plan.\n"), [])
+        for sentence in ("Change the store's plan.", 'The name of a plan.', "The name of the store's plans."):
+            with self.subTest(sentence):
+                self.setUp()
+                self.assert_reported(self.problems(skill=SKILL + sentence + '\n'), 'selling word')
+
     def test_a_tool_the_server_does_not_have_is_reported(self):
         self.assert_reported(self.problems(skill=SKILL + 'Call `get_sales_after_tryon`.\n'),
                              'get_sales_after_tryon')
@@ -402,8 +417,39 @@ class RepositoryTests(unittest.TestCase):
     def test_listing_text_that_differs_from_the_manifest_is_reported(self):
         make_repo(self.repo)
         path = self.repo / 'listing' / 'openai.md'
-        path.write_text(path.read_text().replace(PROMPTS[0], 'Another prompt'))
-        self.assertIn(PROMPTS[0], self.main()[1])
+        complete = path.read_text()
+        for text in (PROMPTS[0], 'Productivity', 'https://tryonvirtual.com/privacy-policy', 'n1', 'p1'):
+            with self.subTest(text):
+                path.write_text(complete.replace(text, 'something else'))
+                self.assertIn(f'lacks this text of the manifest: {text!r}', self.main()[1])
+        for text in ('Tools: `get_store`', 'Expected: Calls get_store.'):
+            with self.subTest(text):
+                path.write_text(complete.replace(text, 'something else', 1))
+                self.assertIn("lacks this text of the manifest: 'Prompt: prompt 0 - Tools", self.main()[1])
+
+    def test_release_notes_missing_from_the_listing_are_reported(self):
+        plugin = make_repo(self.repo)
+        codex = codex_manifest()
+        codex['extensions']['com.openai']['publication'] = {'release_notes': 'Adds hats.'}
+        (plugin / '.codex-plugin' / 'plugin.json').write_text(json.dumps(codex))
+        self.assertIn('Adds hats.', self.main()[1])
+
+    def test_data_facts_that_differ_between_files_are_reported(self):
+        make_repo(self.repo)
+        path = self.repo / 'listing' / 'anthropic.md'
+        path.write_text(path.read_text().replace('- **What it logs:** some', '- **What it logs:** other'))
+        self.assertIn('"What it logs" is not the same text', self.main()[1])
+
+    def test_a_missing_data_fact_is_reported(self):
+        make_repo(self.repo)
+        path = self.repo / 'listing' / 'openai.md'
+        path.write_text(path.read_text().replace('- **What it returns:**', '- **Something:**'))
+        self.assertIn('listing/openai.md: does not say "What it returns"', self.main()[1])
+
+    def test_an_unknown_tool_in_the_root_readme_is_reported(self):
+        make_repo(self.repo)
+        (self.repo / 'README.md').write_text('# TryOn Virtual\n\nCall `delete_product`.\n')
+        self.assertIn('README.md: delete_product is not a tool', self.main()[1])
 
     def test_an_anthropic_field_over_its_limit_is_reported(self):
         make_repo(self.repo, one_liner='x' * 201)
