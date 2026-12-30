@@ -1,6 +1,6 @@
 {
   "name": "tryon-virtual",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Manage your store's virtual try-on from your AI assistant: switch products on, choose their reference photos, change settings and read your try-on results. For stores that use TryOn Virtual.",
   "author": {
     "name": "TryOn Virtual",

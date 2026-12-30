@@ -1,6 +1,6 @@
 ---
 name: set-up-try-on
-description: Switch virtual try-on on or off for a store's products with TryOn Virtual, and set their category and mode. Use when someone asks which products have no try-on, why a product cannot be switched on, to enable, activate, disable or turn off try-on for one product or many, to change a product's category, or to choose between AI photo try-on and live AR. Needs the TryOn Virtual connector. Not for choosing the photos AI try-on uses (improve-reference-photos) or adding new products (add-products).
+description: Switch virtual try-on on or off for a store's products with TryOn Virtual, and set their category and mode. Use when someone asks which products have no try-on, why a product cannot be switched on, to enable, activate, disable or turn off try-on for one product or many, to change a product's category, to choose between AI photo try-on and live AR, or to change store settings such as the try-on limit for each shopper. Needs the TryOn Virtual connector. Not for choosing the photos AI try-on uses (improve-reference-photos) or adding new products (add-products).
 ---
 
 # Set up try-on
@@ -104,6 +104,24 @@ switching off, or changing the mode or category of a live product.
 
 For products that matter most, offer `improve-reference-photos` next: the
 photos decide how good an AI try-on looks.
+
+## Changing store settings
+
+Settings apply to the whole store, not to the products being worked on: the
+try-on window's language, related products, its Add to cart button, new products
+switched on by themselves, and how many AI try-ons one shopper gets.
+
+1. Read them with `get_settings`. It says which ones this store may change, and
+   why not for the others.
+2. Say what is set now, what it would become, and that shoppers see it within a
+   few minutes. Wait for a clear yes.
+3. Send only what changes: `update_settings`, or `update_shopper_limit` for the
+   limit for each shopper. If one setting is refused, none is changed.
+4. Confirm from the answer, which has the values before and after. Keep the old
+   ones, to put them back if asked.
+
+When a tool refuses, its message is written for the merchant: pass it on as it
+is.
 
 ## Undoing a change
 

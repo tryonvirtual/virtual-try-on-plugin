@@ -21,7 +21,7 @@ The plugin adds five skills that walk the assistant through those jobs:
 | Skill | What it does |
 |---|---|
 | `connect` | Explains the approval page and its permissions, and fixes a connection |
-| `set-up-try-on` | Finds products without try-on, sets category and mode, previews, switches on |
+| `set-up-try-on` | Finds products without try-on, sets category and mode, previews, switches on; changes store settings |
 | `improve-reference-photos` | Reviews the photos AI try-on works from and replaces weak ones |
 | `read-try-on-results` | Reads your numbers in a sensible order and says what to do next |
 | `add-products` | Adds products and photos (WooCommerce and standalone stores) |
