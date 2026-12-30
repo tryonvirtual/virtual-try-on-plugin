@@ -52,7 +52,13 @@ mistake is removed in the panel.
 - Call `create_product` once per product, with a `request_id` of your choosing,
   a new one for each product. The photos go in `image_urls`, up to 10 public
   https addresses of the image files themselves: no web pages, no redirects.
-- Reading the photos can take up to a minute. Wait for the answer.
+- **Photos must be JPEG, PNG or WebP, up to 15 MB each,** in every photo tool. The
+  file itself is checked, not its name, so a GIF renamed to .jpg is refused too.
+  An address can have at most 2,048 characters.
+- Reading the photos can take up to a minute. Wait for the answer before
+  creating the next product.
+- When a tool answers `busy`, nothing was done: wait a few seconds and send the
+  same call again, with the same `request_id`.
 - **Read the answer.** A product is added even when one of its photos could not
   be read; `photos_failed` says which and why. Add only that photo again. Do not
   create the product a second time.
@@ -65,10 +71,9 @@ mistake is removed in the panel.
 - **From the web:** `add_product_photo` with `image_url`, one photo a call.
 - **From a computer or phone:** create the product first, then
   `create_upload_link`. Give the person the link: it works for 15 minutes, takes
-  up to 10 JPEG, PNG or WebP files of up to 15 MB each, and needs no login, so it
-  is not for sharing. Wait until they say they are done, then call
-  `add_product_photo` with the `upload_id`. It adds every photo of that upload
-  not used yet. A photo dropped into the chat does not reach the store.
+  up to 10 photos, and needs no login, so it is not for sharing. Wait until they
+  say they are done, then call `add_product_photo` with the `upload_id`. It adds
+  every photo of that upload not used yet. A photo dropped into the chat does not reach the store.
 - **One link, one product.** All the photos of a link go to the product you name,
   and each uploaded photo can be used once. For several products, make one link
   for each and say which is which. A store can have 10 links open at a time.

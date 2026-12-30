@@ -33,6 +33,14 @@ store ends up changing photos when the button was never seen.
 Stop when the question is answered. "How did last week go?" needs step 1 and
 one sentence, not six calls.
 
+Go through the steps one or two calls at a time, not all at once. A store has
+room for only a few calls at once, shared by everyone connected to it.
+
+- **`busy`:** nothing was done. Wait a few seconds and send the same call again.
+- **`took_too_long`:** send it again with a shorter `period`, such as `7d` instead
+  of `30d`; for `query_tryon_events`, with dates closer together. Say which
+  period the numbers are for, and do not compare numbers of different periods.
+
 `query_tryon_events` is for a question the others leave open, such as opens by
 device per week: name the `events`, one `group_by`, and dates at most 92 days
 apart. Not every store has it.

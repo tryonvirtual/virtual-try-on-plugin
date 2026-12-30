@@ -36,7 +36,7 @@ NOT_SELLING = re.compile(r"\bname\s+of\s+the\s+store's\s+plan\b|\bThis\s+store's
 TOOLS_MD = ('backend/merchant_mcp/TOOLS.md', 'backend-merchant-mcp/merchant_mcp/TOOLS.md')
 # Names from the tools' answers that the skills use. An argument is checked against TOOLS.md instead.
 RESULT_FIELDS = {'cannot_switch_on_because', 'chosen_by', 'not_added', 'not_confirmed', 'photos_failed',
-                 'reading_notes', 'shopper_limit', 'store_paused', 'tryon_team', 'unique_visitors'}
+                 'reading_notes', 'shopper_limit', 'store_paused', 'took_too_long', 'tryon_team', 'unique_visitors'}
 CODE_NAME = re.compile(r'`([a-z]+(?:_[a-z0-9]+)+)`')
 README_WORDS = 40
 OPENAI_CATEGORIES = [

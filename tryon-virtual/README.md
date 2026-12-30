@@ -128,8 +128,8 @@ server and five skills written in plain text.
   deleted: the store, the staff member's name and email at the time, the
   assistant, the tool, what was passed to it with long values shortened, whether
   it changed anything, the result code and how long it took. Calls refused
-  because the server is switched off or because the connection sent too many
-  requests are not logged.
+  because the server is switched off, because the connection sent too many
+  requests, or because too many were running at once are not logged.
 - **What it keeps about a connection:** who connected which assistant, its
   permissions and when it was last used, while the connection exists and for 180
   days after it is disconnected, or until the store's data is deleted.

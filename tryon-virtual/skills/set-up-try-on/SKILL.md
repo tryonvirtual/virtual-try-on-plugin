@@ -10,6 +10,16 @@ switched on. This skill takes a group of products from "no try-on" to "live and
 checked". Shoppers see the result, so nothing changes before the person has
 seen a preview and said yes.
 
+## One or two calls at a time
+
+A store has room for only a few calls at once, shared by everyone connected to
+it. Make one or two calls, wait for the answers, then make the next. Do not read
+many products side by side: `list_products` and `get_catalog_opportunities`
+answer for many in one call.
+
+When a tool answers `busy`, nothing was done. Wait a few seconds and send the
+same call again.
+
 ## 1. Find the products
 
 - `get_store` first, once per conversation: it says which store this is, which

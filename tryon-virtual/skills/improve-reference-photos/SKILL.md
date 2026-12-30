@@ -70,7 +70,8 @@ Prefer a photo that is already there. In order:
    `product_photo_id`, the photo's id in `get_product`. On a Shopify store only
    the current main photo can be used: send `use_main_product_photo` true.
 3. **A photo on the web:** `add_reference_photo` with `image_url`: a public
-   https address of the image file itself, with no redirect.
+   https address of a JPEG, PNG or WebP file of up to 15 MB, not of a page that
+   shows it, and with no redirect.
 4. **A photo on the person's computer or phone:** `create_upload_link`. Give them
    the link, say that it works for 15 minutes, takes up to 10 photos and needs no
    login, so it is not for sharing, and wait until they say they are done. Then
@@ -91,7 +92,11 @@ wait for a yes. Every shopper's next AI try-on uses the new photo.
 ## While a photo is being added
 
 Adding a photo can take a minute or more. Tell the person it is running, wait
-for the answer, and do not send the call again meanwhile.
+for the answer, and do not send the call again meanwhile. Add one photo at a
+time.
+
+When a tool answers `busy`, nothing was done: wait a few seconds and send the
+same call again.
 
 If the call ends without a clear answer, or the answer says that it is not
 certain the photo was added, call `get_reference_photos` and look among the
