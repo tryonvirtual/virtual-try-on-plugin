@@ -1,5 +1,7 @@
 # TryOn Virtual for AI assistants
 
+[![TryOn Virtual MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/com.tryonvirtual.mcp/try-on-virtual/badges/score.svg)](https://glama.ai/mcp/connectors/com.tryonvirtual.mcp/try-on-virtual)
+
 [TryOn Virtual](https://tryonvirtual.com) adds virtual try-on to online
 stores: shoppers see your products on themselves, from a photo or live through
 their camera. This plugin connects a store that uses it to Claude, ChatGPT,
